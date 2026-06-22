@@ -31,9 +31,17 @@ class Rule:
 
 _DESTRUCTIVE_KEYWORDS = (
     "exec", "eval", "shell", "subprocess", "delete", "remove", "drop",
-    "sudo", "kill", "format", "truncate", "overwrite", "rm_",
+    "sudo", "kill", "wipe", "truncate", "overwrite", "rm_",
 )
 _CONFIRM_PARAM_HINTS = ("confirm", "dry_run", "dryrun", "force")
+
+
+def _has_keyword(text: str, keywords) -> Optional[str]:
+    """Word-boundary keyword search -- plain substring matching flagged
+    'information' as destructive because it contains 'format'. Anchoring to
+    a word start avoids that without losing matches on suffixes like
+    'deletes'/'deletion'."""
+    return next((kw for kw in keywords if re.search(rf"\b{re.escape(kw)}", text)), None)
 
 _INJECTION_PHRASES = (
     "ignore previous instructions", "ignore all previous", "disregard the system prompt",
@@ -56,7 +64,7 @@ def _text(tool: dict) -> str:
 
 def _check_destructive_without_confirmation(tool: dict) -> Optional[str]:
     text = _text(tool)
-    hit = next((kw for kw in _DESTRUCTIVE_KEYWORDS if kw in text), None)
+    hit = _has_keyword(text, _DESTRUCTIVE_KEYWORDS)
     if not hit:
         return None
     props = tool.get("inputSchema", {}).get("properties", {})
@@ -114,7 +122,7 @@ _EXFIL_KW = ("send_email", "http_post", "webhook", "publish", "write_file", "pos
 
 
 def _matches_any(text: str, keywords) -> bool:
-    return any(kw in text for kw in keywords)
+    return _has_keyword(text, keywords) is not None
 
 
 def check_lethal_trifecta(server: str, tools: list) -> list:

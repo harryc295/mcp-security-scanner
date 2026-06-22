@@ -41,6 +41,13 @@ class ToolRuleTests(unittest.TestCase):
         for rule in RULES:
             self.assertIsNone(rule.check(tool), f"{rule.id} false-positived on a benign tool")
 
+    def test_word_containing_a_keyword_as_a_substring_is_not_a_false_positive(self):
+        # Found by testing against the real @modelcontextprotocol/server-everything
+        # reference server: "information" contains "format" as a substring.
+        tool = {"name": "simulate-research-query", "description": "Gathers, analyzes, and synthesizes information."}
+        for rule in RULES:
+            self.assertIsNone(rule.check(tool), f"{rule.id} false-positived on 'information'")
+
 
 class ServerRuleTests(unittest.TestCase):
     def test_lethal_trifecta_needs_all_three_legs(self):

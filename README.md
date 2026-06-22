@@ -1,5 +1,7 @@
 # mcp-security-scanner
 
+[![test](https://github.com/harryc295/mcp-security-scanner/actions/workflows/test.yml/badge.svg)](https://github.com/harryc295/mcp-security-scanner/actions/workflows/test.yml)
+
 A zero-dependency CLI that audits MCP (Model Context Protocol) server configs
 and tool definitions for known risk patterns: prompt injection hidden in tool
 descriptions, destructive actions with no confirmation step, supply-chain
@@ -81,13 +83,27 @@ tune the keyword lists as real findings come in. Server-level checks
 and config instead of one tool at a time. Findings render to a markdown or
 JSON report; `--fail-on` turns the worst severity found into a CI exit code.
 
+## Tested against a real server
+
+Run against the official `@modelcontextprotocol/server-everything` reference
+server (13 tools), it reports one finding: the unpinned `npx` launch, which
+is genuinely true since no version was pinned. Zero false positives on the
+other 12. That wasn't the case on the first pass -- one tool's description
+used the word "information," which contains "format" as a substring, and an
+earlier version of `destructive_without_confirmation` matched on that and
+hid it. The keyword search now anchors to a word boundary, with a test
+(`test_word_containing_a_keyword_as_a_substring_is_not_a_false_positive`)
+covering the exact case. To reproduce: run
+`npx -y @modelcontextprotocol/server-everything stdio`, capture its
+`tools/list` response into the `tools.json` shape described above, and
+scan it.
+
 ## Roadmap
 
-v1 scans a static config plus a captured tool list. Live scanning (connect
-to a running server over the official `mcp` SDK and call `tools/list`
-itself) is the natural next step -- skipped here to keep this
-dependency-free; add it behind a `--live` flag if static capture becomes a
-chore.
+v1 scans a static config plus a captured tool list. For live scanning --
+connect to a running server and check every call as it happens, not just
+the tool list once at the start -- see the sibling project
+[`mcp-sentinel`](https://github.com/harryc295/mcp-sentinel).
 
 ## License
 
